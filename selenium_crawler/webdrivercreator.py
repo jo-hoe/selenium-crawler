@@ -1,22 +1,22 @@
 import os
+
 from selenium import webdriver
-from selenium.webdriver.remote.webdriver import WebDriver
 from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.chrome.service import Service
-
+from selenium.webdriver.remote.webdriver import WebDriver
 
 SHARED_MEM_PATH = "/dev/shm"
 
 
 def create_webdriver(headless: bool = True, load_images: bool = False) -> WebDriver:
     """
-    Creates an interoperable WebDriver. Method assumes 
+    Creates an interoperable WebDriver. Method assumes
     a Chrome installation existing on the system.
     ----------
     headless : bool
-        If set to True browser will not open and run 
-        headless. In case method is run in docker this 
-        should be set to True (note, the default is 
+        If set to True browser will not open and run
+        headless. In case method is run in docker this
+        should be set to True (note, the default is
         already True).
     """
     options = Options()

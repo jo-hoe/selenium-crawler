@@ -1,13 +1,18 @@
 from typing import Union
-from selenium.webdriver.support.ui import WebDriverWait
+
 from selenium.webdriver.remote.webdriver import WebDriver
 from selenium.webdriver.remote.webelement import WebElement
 from selenium.webdriver.support import expected_conditions as EC
+from selenium.webdriver.support.ui import WebDriverWait
 
 MAX_TIMEOUT_IN_SECONDS = 8.0
 
 
-def get_clickable_element(element: Union[WebDriver, WebElement], mark: WebElement | tuple[str, str], timeout: float = MAX_TIMEOUT_IN_SECONDS) -> WebElement:
+def get_clickable_element(
+    element: Union[WebDriver, WebElement],
+    mark: WebElement | tuple[str, str],
+    timeout: float = MAX_TIMEOUT_IN_SECONDS,
+) -> WebElement:
     """
     Waits until the element specified by 'mark' is clickable, then returns it.
 
@@ -28,7 +33,11 @@ def get_clickable_element(element: Union[WebDriver, WebElement], mark: WebElemen
     return element
 
 
-def get_elements(element: Union[WebDriver, WebElement], locator: tuple[str, str], timeout: float = MAX_TIMEOUT_IN_SECONDS) -> list[WebElement]:
+def get_elements(
+    element: Union[WebDriver, WebElement],
+    locator: tuple[str, str],
+    timeout: float = MAX_TIMEOUT_IN_SECONDS,
+) -> list[WebElement]:
     """
     Waits until at least one element matching the locator is present, then returns all matching elements.
 
@@ -50,7 +59,11 @@ def get_elements(element: Union[WebDriver, WebElement], locator: tuple[str, str]
     return elements
 
 
-def get_element(element: Union[WebDriver, WebElement], locator: tuple[str, str], timeout: float = MAX_TIMEOUT_IN_SECONDS) -> WebElement:
+def get_element(
+    element: Union[WebDriver, WebElement],
+    locator: tuple[str, str],
+    timeout: float = MAX_TIMEOUT_IN_SECONDS,
+) -> WebElement:
     """
     Waits until at least one element matching the locator is present, then returns the first matching element.
 
