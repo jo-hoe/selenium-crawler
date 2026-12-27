@@ -1,10 +1,11 @@
 import unittest
 
-from selenium.webdriver.common.by import By
 from selenium.common.exceptions import TimeoutException
+from selenium.webdriver.common.by import By
+from selenium.webdriver.remote.webdriver import WebDriver
+
 from selenium_crawler.scraping_tools import get_clickable_element, get_element
 from selenium_crawler.webdrivercreator import create_webdriver
-from selenium.webdriver.remote.webdriver import WebDriver
 
 
 class TestIntegrationScrapingTools(unittest.TestCase):
@@ -32,7 +33,7 @@ class TestIntegrationScrapingTools(unittest.TestCase):
             driver.get("https://github.com/jo-hoe/selenium-crawler")
 
             element = get_clickable_element(
-                driver, (By.XPATH, "//button[contains(@class, 'prc-Button-ButtonBase')]"))
+                driver, (By.XPATH, "//a[@href='/jo-hoe/selenium-crawler']"))
 
             assert element is not None, "Element not found on the page"
         finally:
