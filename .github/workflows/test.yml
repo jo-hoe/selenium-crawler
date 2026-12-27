@@ -25,12 +25,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform: [ubuntu-latest, windows-latest, macos-latest]
+        platform: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.platform }}
-    # macOS hosted runners are prone to capacity issues ("job was not
-    # acquired by Runner of type hosted"); don't let a macOS leg fail the
-    # workflow. ubuntu/windows failures still fail the build.
-    continue-on-error: ${{ matrix.platform == 'macos-latest' }}
     steps:
       - uses: actions/checkout@v7
       - name: Install Python 3
@@ -43,6 +39,67 @@ jobs:
           pip install -r requirements.txt
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
+
+  # macOS hosted runners intermittently fail to be acquired ("job was not
+  # acquired by Runner of type hosted"). We want macOS to still catch real
+  # macOS-only test failures, but tolerate the case where no runner is ever
+  # provisioned. This job never hard-fails (continue-on-error); the
+  # macos-gate job below decides whether a failure was a real test failure
+  # (steps ran) or just a missing runner (steps never ran).
+  build-macos:
+    runs-on: macos-latest
+    continue-on-error: true
+    outputs:
+      ran: ${{ steps.mark.outputs.ran }}
+      tests: ${{ steps.tests.outcome }}
+    steps:
+      # First step: records that a runner WAS acquired and steps started.
+      # If no runner is acquired, this never runs and the `ran` output stays
+      # empty, which macos-gate treats as an infrastructure (not test) failure.
+      - name: Mark started
+        id: mark
+        run: echo "ran=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+      - name: Install Python 3
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      # continue-on-error makes the JOB report success even if this step
+      # fails, so the gate cannot trust needs.build-macos.result. Instead we
+      # expose this step's own outcome (success/failure) as an output.
+      - name: Run unit tests
+        id: tests
+        run: python -m unittest discover -s tests -v
+
+  # Gate that converts build-macos into a pass/fail signal:
+  #   - macOS tests ran and passed             -> pass
+  #   - macOS tests ran and failed             -> FAIL (real macOS bug)
+  #   - macOS never acquired a runner (ran='') -> pass (tolerate infra)
+  macos-gate:
+    needs: build-macos
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Evaluate macOS result
+        env:
+          RAN: ${{ needs.build-macos.outputs.ran }}
+          TESTS: ${{ needs.build-macos.outputs.tests }}
+        run: |
+          echo "build-macos ran=$RAN tests=$TESTS"
+          if [ "$RAN" != "true" ]; then
+            echo "::warning::macOS runner was not acquired; tolerating infrastructure failure."
+            exit 0
+          fi
+          if [ "$TESTS" = "success" ]; then
+            echo "macOS tests passed."
+            exit 0
+          fi
+          echo "::error::macOS tests ran and failed (real failure)."
+          exit 1
 
   docker-test:
     runs-on: ubuntu-latest
