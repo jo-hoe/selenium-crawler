@@ -32,6 +32,11 @@ test-docker: ## run tests in docker
 	docker build -t python-test .
 	docker run --rm -v ${ROOT_DIR}:/app python-test
 
+.PHONY: lint
+lint: ## run ruff linter
+	${SCRIPT_DIR}pip install -r ${ROOT_DIR}requirements-dev.txt
+	${SCRIPT_DIR}ruff check ${ROOT_DIR}
+
 .PHONY: build
 build: ## python build
 	pip install build twine

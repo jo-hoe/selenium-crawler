@@ -1,6 +1,9 @@
 import unittest
-from selenium_crawler.webdrivercreator import create_webdriver
+
 from selenium.webdriver.remote.webdriver import WebDriver
+
+from selenium_crawler.webdrivercreator import create_webdriver
+
 
 class TestWebDriverCreator(unittest.TestCase):
 
