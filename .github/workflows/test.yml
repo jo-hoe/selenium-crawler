@@ -23,9 +23,14 @@ jobs:
 
   build:
     strategy:
+      fail-fast: false
       matrix:
         platform: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.platform }}
+    # macOS hosted runners are prone to capacity issues ("job was not
+    # acquired by Runner of type hosted"); don't let a macOS leg fail the
+    # workflow. ubuntu/windows failures still fail the build.
+    continue-on-error: ${{ matrix.platform == 'macos-latest' }}
     steps:
       - uses: actions/checkout@v7
       - name: Install Python 3
