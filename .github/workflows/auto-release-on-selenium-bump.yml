@@ -11,9 +11,7 @@ on:
 jobs:
   auto-release:
     runs-on: ubuntu-latest
-    if: |
-      github.event.workflow_run.conclusion == 'success' &&
-      startsWith(github.event.workflow_run.head_commit.message, ':arrow_up: Bump selenium from')
+    if: github.event.workflow_run.conclusion == 'success'
     permissions:
       contents: write
     steps:
@@ -21,9 +19,40 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           ref: main
+          # Need the previous commit to diff requirements.txt against.
+          fetch-depth: 2
+
+      - name: Detect selenium version change
+        id: detect
+        env:
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          # Robust to merge strategy: instead of matching the head commit
+          # message (which is "Merge pull request ..." for merge commits),
+          # check whether the selenium pin in requirements.txt actually
+          # changed in the commit that landed on main.
+          #
+          # Diff against the FIRST PARENT (HEAD^1..HEAD) rather than using
+          # `git show`: for a merge commit `git show` produces a combined
+          # diff that suppresses changes inherited from a single parent, so
+          # the selenium line would not appear. First-parent diff works for
+          # merge commits, squash merges, and plain commits alike.
+          #
+          # Use workflow_run.head_sha (the commit that `test` actually ran
+          # on), not GITHUB_SHA, which under workflow_run points at the
+          # default branch tip and may differ.
+          if git diff "${HEAD_SHA}^1" "${HEAD_SHA}" -- requirements.txt \
+              | grep -qE '^\+selenium==' ; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "selenium pin changed - will release"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "no selenium pin change - skipping release"
+          fi
 
       - name: Bump patch version in setup.py
         id: version
+        if: steps.detect.outputs.changed == 'true'
         run: |
           OLD=$(python -c "import re; m=re.search(r'version=\"([^\"]+)\"', open('setup.py').read()); print(m.group(1))")
           PARTS=(${OLD//./ })
@@ -32,6 +61,7 @@ jobs:
           echo "new_version=$NEW" >> $GITHUB_OUTPUT
 
       - name: Commit version bump
+        if: steps.detect.outputs.changed == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -40,6 +70,7 @@ jobs:
           git push
 
       - name: Create GitHub Release
+        if: steps.detect.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
